@@ -6,8 +6,35 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		673D280C2FCE6B400076CBF4 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000022FBE000000000002 /* FirebaseAuth */; };
+		673D280D2FCE6B400076CBF4 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000032FBE000000000003 /* FirebaseFirestore */; };
+		673D280E2FCE6B400076CBF4 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000042FBE000000000004 /* FirebaseMessaging */; };
+		67B348382FBC5C6C00674A96 /* TestPlan.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 67B348372FBC5C6C00674A96 /* TestPlan.xctestplan */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AA00000B2FBD000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 67B347B52FBBC3BC00674A96 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 67B347BC2FBBC3BC00674A96;
+			remoteInfo = IntegrityFence;
+		};
+		CC00000B2FBD000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 67B347B52FBBC3BC00674A96 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 67B347BC2FBBC3BC00674A96;
+			remoteInfo = IntegrityFence;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		67B347BD2FBBC3BC00674A96 /* IntegrityFence.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IntegrityFence.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		67B348372FBC5C6C00674A96 /* TestPlan.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = TestPlan.xctestplan; sourceTree = "<group>"; };
+		AA0000012FBD000000000001 /* IntegrityFenceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IntegrityFenceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC0000012FBD000000000001 /* IntegrityFenceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IntegrityFenceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +43,37 @@
 			path = IntegrityFence;
 			sourceTree = "<group>";
 		};
+		AA0000022FBD000000000002 /* IntegrityFenceUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = IntegrityFenceUITests;
+			sourceTree = "<group>";
+		};
+		CC0000022FBD000000000002 /* IntegrityFenceTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = IntegrityFenceTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		67B347BA2FBBC3BC00674A96 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				673D280E2FCE6B400076CBF4 /* FirebaseMessaging in Frameworks */,
+				673D280D2FCE6B400076CBF4 /* FirebaseFirestore in Frameworks */,
+				673D280C2FCE6B400076CBF4 /* FirebaseAuth in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000042FBD000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC0000042FBD000000000004 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -32,7 +86,10 @@
 		67B347B42FBBC3BC00674A96 = {
 			isa = PBXGroup;
 			children = (
+				67B348372FBC5C6C00674A96 /* TestPlan.xctestplan */,
 				67B347BF2FBBC3BC00674A96 /* IntegrityFence */,
+				CC0000022FBD000000000002 /* IntegrityFenceTests */,
+				AA0000022FBD000000000002 /* IntegrityFenceUITests */,
 				67B347BE2FBBC3BC00674A96 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +98,8 @@
 			isa = PBXGroup;
 			children = (
 				67B347BD2FBBC3BC00674A96 /* IntegrityFence.app */,
+				CC0000012FBD000000000001 /* IntegrityFenceTests.xctest */,
+				AA0000012FBD000000000001 /* IntegrityFenceUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -65,10 +124,55 @@
 			);
 			name = IntegrityFence;
 			packageProductDependencies = (
+				FB0000022FBE000000000002 /* FirebaseAuth */,
+				FB0000032FBE000000000003 /* FirebaseFirestore */,
+				FB0000042FBE000000000004 /* FirebaseMessaging */,
 			);
 			productName = IntegrityFence;
 			productReference = 67B347BD2FBBC3BC00674A96 /* IntegrityFence.app */;
 			productType = "com.apple.product-type.application";
+		};
+		AA0000062FBD000000000006 /* IntegrityFenceUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000092FBD000000000009 /* Build configuration list for PBXNativeTarget "IntegrityFenceUITests" */;
+			buildPhases = (
+				AA0000032FBD000000000003 /* Sources */,
+				AA0000042FBD000000000004 /* Frameworks */,
+				AA0000052FBD000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AA00000A2FBD00000000000A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000022FBD000000000002 /* IntegrityFenceUITests */,
+			);
+			name = IntegrityFenceUITests;
+			productName = IntegrityFenceUITests;
+			productReference = AA0000012FBD000000000001 /* IntegrityFenceUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		CC0000062FBD000000000006 /* IntegrityFenceTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CC0000092FBD000000000009 /* Build configuration list for PBXNativeTarget "IntegrityFenceTests" */;
+			buildPhases = (
+				CC0000032FBD000000000003 /* Sources */,
+				CC0000042FBD000000000004 /* Frameworks */,
+				CC0000052FBD000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CC00000A2FBD00000000000A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CC0000022FBD000000000002 /* IntegrityFenceTests */,
+			);
+			name = IntegrityFenceTests;
+			productName = IntegrityFenceTests;
+			productReference = CC0000012FBD000000000001 /* IntegrityFenceTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -83,6 +187,14 @@
 					67B347BC2FBBC3BC00674A96 = {
 						CreatedOnToolsVersion = 26.5;
 					};
+					AA0000062FBD000000000006 = {
+						CreatedOnToolsVersion = 26.5;
+						TestTargetID = 67B347BC2FBBC3BC00674A96;
+					};
+					CC0000062FBD000000000006 = {
+						CreatedOnToolsVersion = 26.5;
+						TestTargetID = 67B347BC2FBBC3BC00674A96;
+					};
 				};
 			};
 			buildConfigurationList = 67B347B82FBBC3BC00674A96 /* Build configuration list for PBXProject "IntegrityFence" */;
@@ -94,18 +206,38 @@
 			);
 			mainGroup = 67B347B42FBBC3BC00674A96;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				FB0000012FBE000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 67B347BE2FBBC3BC00674A96 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				67B347BC2FBBC3BC00674A96 /* IntegrityFence */,
+				CC0000062FBD000000000006 /* IntegrityFenceTests */,
+				AA0000062FBD000000000006 /* IntegrityFenceUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		67B347BB2FBBC3BC00674A96 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				67B348382FBC5C6C00674A96 /* TestPlan.xctestplan in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000052FBD000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC0000052FBD000000000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +254,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000032FBD000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC0000032FBD000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA00000A2FBD00000000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 67B347BC2FBBC3BC00674A96 /* IntegrityFence */;
+			targetProxy = AA00000B2FBD000000000001 /* PBXContainerItemProxy */;
+		};
+		CC00000A2FBD00000000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 67B347BC2FBBC3BC00674A96 /* IntegrityFence */;
+			targetProxy = CC00000B2FBD000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		67B347C62FBBC3BE00674A96 /* Debug */ = {
@@ -177,7 +336,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -234,7 +393,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -249,12 +408,21 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = A86BL2227D;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "IntegrityFence needs calendar access to sync your leads and scheduled appointments with Google Calendar.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "IntegrityFence needs camera access to take photos of receipts, job sites, and fences.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "IntegrityFence uses your location to track mileage for job site trips.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "IntegrityFence needs microphone access to record voice memos for job sites.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "IntegrityFence needs photo library access to save and select photos of receipts, job sites, and fences.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -263,8 +431,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Springboard.IntegrityFence;
+				PRODUCT_BUNDLE_IDENTIFIER = com.integrityfence.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -281,11 +450,19 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = A86BL2227D;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "IntegrityFence needs calendar access to sync your leads and scheduled appointments with Google Calendar.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "IntegrityFence needs camera access to take photos of receipts, job sites, and fences.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "IntegrityFence uses your location to track mileage for job site trips.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "IntegrityFence needs microphone access to record voice memos for job sites.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "IntegrityFence needs photo library access to save and select photos of receipts, job sites, and fences.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -294,7 +471,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Springboard.IntegrityFence;
+				PRODUCT_BUNDLE_IDENTIFIER = com.integrityfence.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -303,6 +480,88 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AA0000072FBD000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A86BL2227D;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.integrityfence.appUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = IntegrityFence;
+			};
+			name = Debug;
+		};
+		AA0000082FBD000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A86BL2227D;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.integrityfence.appUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = IntegrityFence;
+			};
+			name = Release;
+		};
+		CC0000072FBD000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A86BL2227D;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.integrityfence.app;
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.integrityfence.appTests;
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = com.integrityfence.appTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/IntegrityFence.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/IntegrityFence";
+			};
+			name = Debug;
+		};
+		CC0000082FBD000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = A86BL2227D;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.integrityfence.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/IntegrityFence.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/IntegrityFence";
 			};
 			name = Release;
 		};
@@ -327,7 +586,54 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AA0000092FBD000000000009 /* Build configuration list for PBXNativeTarget "IntegrityFenceUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000072FBD000000000007 /* Debug */,
+				AA0000082FBD000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CC0000092FBD000000000009 /* Build configuration list for PBXNativeTarget "IntegrityFenceTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CC0000072FBD000000000007 /* Debug */,
+				CC0000082FBD000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		FB0000012FBE000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		FB0000022FBE000000000002 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FB0000012FBE000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		FB0000032FBE000000000003 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FB0000012FBE000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+		FB0000042FBE000000000004 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FB0000012FBE000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 67B347B52FBBC3BC00674A96 /* Project object */;
 }

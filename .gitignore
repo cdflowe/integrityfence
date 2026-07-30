@@ -1,0 +1,6 @@
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+GoogleService-Info.plist
+.DS_Store

@@ -1,0 +1,31 @@
+{
+  "configurations" : [
+    {
+      "id" : "FED76797-AC5E-47B6-AD15-DC396C9B739A",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:IntegrityFence.xcodeproj",
+        "identifier" : "CC0000062FBD000000000006",
+        "name" : "IntegrityFenceTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:IntegrityFence.xcodeproj",
+        "identifier" : "AA0000062FBD000000000006",
+        "name" : "IntegrityFenceUITests"
+      }
+    }
+  ],
+  "version" : 1
+}
