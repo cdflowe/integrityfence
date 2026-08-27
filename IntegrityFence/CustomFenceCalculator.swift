@@ -7,6 +7,8 @@ enum CustomFenceCalculator {
     struct Inputs {
         var totalFootage: Double = 0
         var fenceType: CustomFenceType
+        var corners: Int = 0
+        var numberOfRuns: Int = 1
         var walkGates: Int = 0
         var doubleGates: Int = 0
         var removalFootage: Double = 0
@@ -27,7 +29,7 @@ enum CustomFenceCalculator {
 
         // Posts & Sections — based on fence footage
         let sections = Int(ceil(fenceFootage / ft.sectionWidth))
-        let posts = sections + 1
+        let posts = sections + max(1, input.numberOfRuns) - input.corners
 
         if ft.postPrice > 0 {
             items.append(MaterialLineItem(

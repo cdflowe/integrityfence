@@ -1139,6 +1139,19 @@ struct AddFenceSectionFlow: View {
                         .fontWeight(.bold)
                         .foregroundStyle(Theme.orange)
 
+                    // Wire — always available (no price sheet needed)
+                    VStack(spacing: 8) {
+                        expandableCard(
+                            id: "wire", label: "Wire",
+                            icon: "line.3.horizontal.decrease", color: .brown
+                        ) {
+                            VStack(spacing: 12) {
+                                goButton()
+                            }
+                        }
+                    }
+                    .padding(.horizontal)
+
                     if !hasDoc {
                         // No price sheet — show empty state
                         VStack(spacing: 16) {
@@ -1253,6 +1266,10 @@ struct AddFenceSectionFlow: View {
                         style: woodStyle
                     ) { estimate in
                         onComplete(estimate, woodStyle.rawValue)
+                    }
+                } else if expandedCard == "wire" {
+                    WireFenceEstimatorView { estimate in
+                        onComplete(estimate, "Wire Fence")
                     }
                 } else if let docType = selectedDocType {
                     CustomFenceEstimatorView(

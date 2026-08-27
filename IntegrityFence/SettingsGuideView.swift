@@ -313,32 +313,8 @@ enum SettingsGuidePDFRenderer {
             bullet("A notification badge appears on the Home tab")
             bullet("Overdue leads are highlighted to prompt faster follow-up")
 
-            // ==================== META MESSENGER ====================
-            sectionTitle("9. Meta Messenger (Admin Only)")
-            body("Connect your Facebook Business Page to automatically import leads from Messenger conversations. When potential customers message your page, their info is pulled into the Leads tab.")
-
-            subTitle("Prerequisites:")
-            bullet("A Facebook Business Page")
-            bullet("A Facebook Developer account (developers.facebook.com)")
-            bullet("A Facebook App with Messenger product enabled")
-
-            subTitle("How to Connect:")
-            step(1, "Go to developers.facebook.com")
-            step(2, "Create a new app (or select existing) → choose \"Business\" type")
-            step(3, "Add the \"Messenger\" product to your app")
-            step(4, "Under Messenger Settings, select your Page")
-            step(5, "Generate a Page Access Token")
-            step(6, "In IntegrityFence, tap \"Connect Meta Messenger\"")
-            step(7, "Enter your Page Name, Page ID, and Access Token")
-            step(8, "Tap Connect")
-
-            subTitle("After Connection:")
-            bullet("Toggle \"Auto-Import Leads\" ON to pull messages automatically")
-            bullet("New Messenger contacts appear in your Leads tab")
-            bullet("Tap \"Disconnect\" to remove the connection")
-
             // ==================== PRICING TEMPLATE ====================
-            sectionTitle("10. Pricing Template / Training File (Admin Only)")
+            sectionTitle("9. Pricing Template / Training File (Admin Only)")
             body("The pricing template is an Excel (.xlsx) file that powers all pricing and fence type options in the app. It contains six sheets that control materials, estimates, and custom fence types.")
 
             subTitle("Excel File Overview — Six Sheets:")

@@ -13,7 +13,7 @@ struct CustomerProfile: Codable, Identifiable, Equatable, Hashable {
     var createdDate: Date
     var linkedBidIDs: [UUID]
     var linkedLeadIDs: [UUID]
-    var source: String  // "Meta Messenger", "Phone", "Referral", etc.
+    var source: String  // "Phone Call", "Referral", "Walk-In", etc.
 
     init(id: UUID = UUID(), name: String, phone: String = "", email: String = "",
          address: String = "", notes: String = "", createdDate: Date = Date(),
@@ -242,6 +242,18 @@ class CustomerStore {
                 save()
             }
         }
+    }
+
+    @discardableResult
+    func ensureProfile(name: String, phone: String = "", address: String = "", source: String = "Auto") -> CustomerProfile? {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
+        if let existing = customers.first(where: { $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame }) {
+            return existing
+        }
+        let profile = CustomerProfile(name: trimmed, phone: phone, address: address, source: source)
+        add(profile)
+        return profile
     }
 
     // MARK: - Payment CRUD

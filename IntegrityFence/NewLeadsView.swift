@@ -60,6 +60,7 @@ struct LeadMapSection: View {
     let leads: [Lead]
     @Binding var mapFilter: MapFilter
     var onSelectLead: (Lead) -> Void = { _ in }
+    @Binding var highlightedLeadID: UUID?
     @State private var geocoder = LeadGeocoder.shared
     @State private var position: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var searchText = ""
@@ -142,9 +143,9 @@ struct LeadMapSection: View {
                 UserAnnotation()
                 ForEach(annotations) { pin in
                     Marker(pin.name,
-                           systemImage: pin.isJob ? "hammer.fill" : (pin.isScheduled ? "calendar" : "mappin"),
+                           systemImage: pinIcon(for: pin),
                            coordinate: pin.coordinate)
-                        .tint(pin.isJob ? .blue : (pin.isScheduled ? .purple : Theme.orange))
+                        .tint(pinTint(for: pin))
                         .tag(pin.id)
                 }
             }
@@ -156,10 +157,8 @@ struct LeadMapSection: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
             .onChange(of: selectedPinID) { _, newID in
-                guard let id = newID,
-                      let lead = leads.first(where: { $0.id == id }) else { return }
-                selectedPinID = nil
-                onSelectLead(lead)
+                guard newID != nil else { return }
+                highlightedLeadID = newID
             }
         } header: {
             HStack(spacing: 6) {
@@ -183,6 +182,33 @@ struct LeadMapSection: View {
         .onChange(of: leads.map { "\($0.id)-\($0.address)" }) {
             geocodeAll()
         }
+        .onChange(of: highlightedLeadID) { _, newID in
+            guard let id = newID,
+                  let coord = geocoder.coordinates[id] else { return }
+            selectedPinID = id
+            withAnimation {
+                position = .region(MKCoordinateRegion(
+                    center: coord,
+                    latitudinalMeters: 3000,
+                    longitudinalMeters: 3000
+                ))
+            }
+        }
+    }
+
+    private func pinIcon(for pin: LeadAnnotation) -> String {
+        if pin.id == highlightedLeadID { return "star.fill" }
+        if pin.isJob { return "hammer.fill" }
+        if pin.isScheduled { return "calendar" }
+        return "mappin"
+    }
+
+    private func pinTint(for pin: LeadAnnotation) -> Color {
+        if pin.id == highlightedLeadID { return .green }
+        if highlightedLeadID != nil { return .gray.opacity(0.4) }
+        if pin.isJob { return .blue }
+        if pin.isScheduled { return .purple }
+        return Theme.orange
     }
 
     private func geocodeAll() {
@@ -215,23 +241,20 @@ struct NewLeadsView: View {
     @State private var leadStore = LeadStore.shared
     @State private var bidsStore = BidsStore.shared
     @State private var customerStore = CustomerStore.shared
-    @State private var metaSettings = MetaMessengerSettings.shared
     @State private var calendarSync = CalendarSyncManager.shared
     @State private var showCreateProfile = false
     @State private var selectedLead: Lead?
-    @State private var editingLead: Lead?
     @State private var showAddLead = false
     @State private var mapFilter: MapFilter = .all
     @State private var selectedBid: SavedBid?
     @State private var jobTimeFilter: JobTimeFilter = .today
+    @State private var mapLead: Lead?
+    @State private var detailLead: Lead?
+    @State private var highlightedLeadID: UUID?
 
     enum JobTimeFilter: String, CaseIterable {
         case today = "Today"
         case thisWeek = "This Week"
-    }
-
-    private var newMetaLeads: [Lead] {
-        leadStore.leads.filter { $0.source == .metaMessenger && $0.status == .new }
     }
 
     private var allNewLeads: [Lead] {
@@ -247,20 +270,13 @@ struct NewLeadsView: View {
     }
 
     var body: some View {
+        ScrollViewReader { scrollProxy in
         List {
             // Map with filter
-            LeadMapSection(leads: leadStore.leads, mapFilter: $mapFilter) { lead in
-                if lead.entryType == .job {
-                    if let bidID = lead.linkedBidID,
-                       let bid = bidsStore.bids.first(where: { $0.id == bidID }) {
-                        selectedBid = bid
-                    } else {
-                        editingLead = lead
-                    }
-                } else {
-                    editingLead = lead
-                }
-            }
+            LeadMapSection(leads: leadStore.leads, mapFilter: $mapFilter, onSelectLead: { lead in
+                detailLead = lead
+            }, highlightedLeadID: $highlightedLeadID)
+            .id("mapSection")
 
             if mapFilter == .jobs || mapFilter == .all {
                 // Jobs list
@@ -278,21 +294,26 @@ struct NewLeadsView: View {
                             JobListRow(
                                 job: job,
                                 bid: job.linkedBidID.flatMap { id in bidsStore.bids.first { $0.id == id } },
-                                onMap: {
-                                    openAddressInMaps(job.address)
-                                },
-                                onEdit: {
-                                    editingLead = job
-                                },
                                 onTap: {
-                                    if let bidID = job.linkedBidID,
-                                       let bid = bidsStore.bids.first(where: { $0.id == bidID }) {
-                                        selectedBid = bid
-                                    } else {
-                                        editingLead = job
+                                    withAnimation {
+                                        scrollProxy.scrollTo("mapSection", anchor: .top)
                                     }
+                                    highlightedLeadID = job.id
+                                },
+                                onMap: {
+                                    mapLead = job
+                                },
+                                onInfo: {
+                                    detailLead = job
                                 }
                             )
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    leadStore.delete(job)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                         }
                     }
                 } header: {
@@ -340,79 +361,30 @@ struct NewLeadsView: View {
                     }
                 }
 
-                // Meta Messenger section
-                if metaSettings.isConnected {
-                    Section {
-                        if newMetaLeads.isEmpty {
-                            VStack(spacing: 12) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 36))
-                                    .foregroundStyle(.green)
-                                Text("No new Messenger leads")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 24)
-                        } else {
-                            ForEach(newMetaLeads) { lead in
-                                NewLeadRow(lead: lead, onTap: {
-                                    editingLead = lead
-                                }, onCreateProfile: {
-                                    selectedLead = lead
-                                    showCreateProfile = true
-                                })
-                            }
-                        }
-                    } header: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "message.fill")
-                                .foregroundStyle(.blue)
-                            Text("Meta Messenger")
-                            Spacer()
-                            if let date = metaSettings.lastSyncDate {
-                                Text("Synced \(date.formatted(date: .abbreviated, time: .shortened))")
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                    }
-                } else {
-                    Section {
-                        VStack(spacing: 16) {
-                            Image(systemName: "bubble.left.and.bubble.right.fill")
-                                .font(.system(size: 40))
-                                .foregroundStyle(.tertiary)
-                            Text("Meta Messenger not connected")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Text("Connect in Settings to see incoming messages here")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 24)
-                    } header: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "message.fill")
-                                .foregroundStyle(.blue)
-                            Text("Meta Messenger")
-                        }
-                    }
-                }
-
-                // All other new leads
-                let otherNewLeads = allNewLeads.filter { $0.source != .metaMessenger }
-                if !otherNewLeads.isEmpty {
-                    Section("Other New Leads") {
-                        ForEach(otherNewLeads) { lead in
+                // New leads
+                if !allNewLeads.isEmpty {
+                    Section("New Leads") {
+                        ForEach(allNewLeads) { lead in
                             NewLeadRow(lead: lead, onTap: {
-                                editingLead = lead
+                                withAnimation {
+                                    scrollProxy.scrollTo("mapSection", anchor: .top)
+                                }
+                                highlightedLeadID = lead.id
+                            }, onInfo: {
+                                detailLead = lead
+                            }, onMap: {
+                                mapLead = lead
                             }, onCreateProfile: {
                                 selectedLead = lead
                                 showCreateProfile = true
                             })
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    leadStore.delete(lead)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                         }
                     }
                 }
@@ -444,13 +416,8 @@ struct NewLeadsView: View {
                 }
             }
         }
-        .sheet(item: $editingLead) { lead in
-            ScheduleEntryFormView(title: "Edit Lead", existingLead: lead) { updated in
-                leadStore.update(updated)
-                if updated.scheduledDate != nil && calendarSync.isAuthorized {
-                    calendarSync.syncLeadToCalendar(updated)
-                }
-            }
+        .navigationDestination(item: $detailLead) { lead in
+            LeadDetailView(lead: lead)
         }
         .navigationDestination(item: $selectedBid) { bid in
             if bid.status == .working {
@@ -459,6 +426,10 @@ struct NewLeadsView: View {
                 BidDetailView(bid: bid)
             }
         }
+        .navigationDestination(item: $mapLead) { lead in
+            LeadLocationMapView(lead: lead, allLeads: leadStore.leads)
+        }
+        } // ScrollViewReader
     }
 
     private func filteredJobs(from jobs: [Lead]) -> [Lead] {
@@ -496,9 +467,9 @@ struct NewLeadsView: View {
 struct JobListRow: View {
     let job: Lead
     let bid: SavedBid?
-    var onMap: () -> Void = {}
-    var onEdit: () -> Void = {}
     var onTap: () -> Void = {}
+    var onMap: () -> Void = {}
+    var onInfo: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 12) {
@@ -559,9 +530,9 @@ struct JobListRow: View {
             }
 
             Button {
-                onEdit()
+                onInfo()
             } label: {
-                Image(systemName: "pencil")
+                Image(systemName: "info.circle.fill")
                     .font(.subheadline)
                     .foregroundStyle(Theme.orange)
                     .frame(width: 32, height: 32)
@@ -569,10 +540,6 @@ struct JobListRow: View {
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
-
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -595,6 +562,8 @@ struct JobListRow: View {
 struct NewLeadRow: View {
     let lead: Lead
     var onTap: () -> Void = {}
+    var onInfo: () -> Void = {}
+    var onMap: () -> Void = {}
     var onCreateProfile: () -> Void = {}
 
     @State private var customerStore = CustomerStore.shared
@@ -616,9 +585,9 @@ struct NewLeadRow: View {
             HStack(spacing: 12) {
                 // Icon with overdue indicator
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: lead.source == .metaMessenger ? "message.fill" : lead.source.icon)
+                    Image(systemName: lead.source.icon)
                         .font(.title3)
-                        .foregroundStyle(isOverdue ? .red : (lead.source == .metaMessenger ? .blue : Theme.orange))
+                        .foregroundStyle(isOverdue ? .red : Theme.orange)
                         .frame(width: 32)
                     if isOverdue {
                         Circle()
@@ -674,7 +643,7 @@ struct NewLeadRow: View {
 
                 if !lead.address.isEmpty {
                     Button {
-                        openAddressInMaps(lead.address)
+                        onMap()
                     } label: {
                         Image(systemName: "map.fill")
                             .font(.subheadline)
@@ -687,9 +656,9 @@ struct NewLeadRow: View {
                 }
 
                 Button {
-                    onTap()
+                    onInfo()
                 } label: {
-                    Image(systemName: "pencil")
+                    Image(systemName: "info.circle.fill")
                         .font(.subheadline)
                         .foregroundStyle(Theme.orange)
                         .frame(width: 32, height: 32)
@@ -722,6 +691,8 @@ struct NewLeadRow: View {
             }
         }
         .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .onTapGesture { onTap() }
         .listRowBackground(isOverdue ? Color.red.opacity(0.05) : nil)
     }
 }
@@ -816,7 +787,6 @@ struct CreateCustomerFromLeadView: View {
 extension LeadSource {
     var icon: String {
         switch self {
-        case .metaMessenger: return "message.fill"
         case .phone: return "phone.fill"
         case .referral: return "person.2.fill"
         case .walkIn: return "figure.walk"

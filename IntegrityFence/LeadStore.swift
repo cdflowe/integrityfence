@@ -34,7 +34,6 @@ enum LeadStatus: String, Codable, CaseIterable {
 }
 
 enum LeadSource: String, Codable, CaseIterable {
-    case metaMessenger = "Meta Messenger"
     case phone = "Phone Call"
     case referral = "Referral"
     case walkIn = "Walk-In"
@@ -127,7 +126,7 @@ struct Lead: Codable, Identifiable, Equatable, Hashable {
         address = try c.decode(String.self, forKey: .address)
         notes = try c.decode(String.self, forKey: .notes)
         status = try c.decode(LeadStatus.self, forKey: .status)
-        source = try c.decode(LeadSource.self, forKey: .source)
+        source = (try? c.decode(LeadSource.self, forKey: .source)) ?? .manual
         fenceType = try c.decode(String.self, forKey: .fenceType)
         scheduledDate = try c.decodeIfPresent(Date.self, forKey: .scheduledDate)
         createdDate = try c.decode(Date.self, forKey: .createdDate)
@@ -238,20 +237,50 @@ class LeadStore {
         }
     }
 
-    func leadsForMonth(_ date: Date) -> [Lead] {
+    func leadsForWeek(_ date: Date, type: EntryType? = nil) -> [Lead] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: date)
+        guard let weekStart = cal.dateInterval(of: .weekOfYear, for: today)?.start,
+              let weekEnd = cal.date(byAdding: .day, value: 7, to: weekStart) else { return [] }
+        return leads.filter { lead in
+            guard let scheduled = lead.scheduledDate else { return false }
+            guard scheduled >= weekStart && scheduled < weekEnd else { return false }
+            if let t = type { return lead.entryType == t }
+            return true
+        }.sorted { ($0.scheduledDate ?? .distantPast) < ($1.scheduledDate ?? .distantPast) }
+    }
+
+    func leadsForMonth(_ date: Date, type: EntryType? = nil) -> [Lead] {
         let cal = Calendar.current
         let comps = cal.dateComponents([.year, .month], from: date)
         return leads.filter { lead in
             guard let scheduled = lead.scheduledDate else { return false }
             let lc = cal.dateComponents([.year, .month], from: scheduled)
-            return lc.year == comps.year && lc.month == comps.month
+            guard lc.year == comps.year && lc.month == comps.month else { return false }
+            if let t = type { return lead.entryType == t }
+            return true
         }.sorted { ($0.scheduledDate ?? .distantPast) < ($1.scheduledDate ?? .distantPast) }
+    }
+
+    func allLeads(type: EntryType? = nil) -> [Lead] {
+        leads.filter { lead in
+            if let t = type { return lead.entryType == t }
+            return true
+        }.sorted {
+            ($0.scheduledDate ?? $0.createdDate) > ($1.scheduledDate ?? $1.createdDate)
+        }
     }
 
     func add(_ lead: Lead) {
         leads.insert(lead, at: 0)
         save()
         CrewSyncManager.shared.syncLead(lead)
+        if let profile = CustomerStore.shared.ensureProfile(
+            name: lead.name, phone: lead.phone,
+            address: lead.address, source: lead.entryType == .job ? "Job" : "Lead"
+        ) {
+            CustomerStore.shared.linkLead(lead.id, to: profile.id)
+        }
     }
 
     func update(_ lead: Lead) {
@@ -286,60 +315,6 @@ class LeadStore {
               let decoded = try? JSONDecoder().decode([Lead].self, from: data)
         else { return }
         leads = decoded
-    }
-}
-
-// MARK: - Meta Messenger Settings
-
-@Observable
-class MetaMessengerSettings {
-    static let shared = MetaMessengerSettings()
-
-    var isConnected: Bool {
-        didSet { UserDefaults.standard.set(isConnected, forKey: "meta_connected") }
-    }
-    var pageID: String {
-        didSet { UserDefaults.standard.set(pageID, forKey: "meta_pageID") }
-    }
-    var pageName: String {
-        didSet { UserDefaults.standard.set(pageName, forKey: "meta_pageName") }
-    }
-    var accessToken: String {
-        didSet { KeychainHelper.save(accessToken, forKey: "meta_accessToken") }
-    }
-    var lastSyncDate: Date? {
-        didSet {
-            if let date = lastSyncDate {
-                UserDefaults.standard.set(date, forKey: "meta_lastSync")
-            }
-        }
-    }
-    var autoImport: Bool {
-        didSet { UserDefaults.standard.set(autoImport, forKey: "meta_autoImport") }
-    }
-
-    init() {
-        isConnected = UserDefaults.standard.bool(forKey: "meta_connected")
-        pageID = UserDefaults.standard.string(forKey: "meta_pageID") ?? ""
-        pageName = UserDefaults.standard.string(forKey: "meta_pageName") ?? ""
-        // Migrate token from UserDefaults to Keychain if needed
-        if let legacyToken = UserDefaults.standard.string(forKey: "meta_accessToken"), !legacyToken.isEmpty {
-            KeychainHelper.save(legacyToken, forKey: "meta_accessToken")
-            UserDefaults.standard.removeObject(forKey: "meta_accessToken")
-        }
-        accessToken = KeychainHelper.load(forKey: "meta_accessToken") ?? ""
-        lastSyncDate = UserDefaults.standard.object(forKey: "meta_lastSync") as? Date
-        autoImport = UserDefaults.standard.bool(forKey: "meta_autoImport")
-    }
-
-    func disconnect() {
-        isConnected = false
-        pageID = ""
-        pageName = ""
-        accessToken = ""
-        KeychainHelper.delete(forKey: "meta_accessToken")
-        lastSyncDate = nil
-        autoImport = false
     }
 }
 

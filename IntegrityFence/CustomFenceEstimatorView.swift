@@ -7,6 +7,7 @@ struct CustomFenceEstimatorView: View {
     var onAddEstimate: ((EstimateSummary) -> Void)?
 
     @State private var sections: [FenceSection] = [FenceSection(label: "Section 1", footage: 0, hasGate: false, gateType: "Walk")]
+    @State private var corners: Int = 0
     @State private var walkGates: Int = 0
     @State private var doubleGates: Int = 0
     @State private var removalText = ""
@@ -146,6 +147,7 @@ struct CustomFenceEstimatorView: View {
             )
 
             Section("Gates") {
+                Stepper("Corners: \(corners)", value: $corners, in: 0...20)
                 Stepper("Walk Gates: \(walkGates)", value: $walkGates, in: 0...10)
                 Stepper("Double Gates: \(doubleGates)", value: $doubleGates, in: 0...10)
             }
@@ -240,6 +242,7 @@ struct CustomFenceEstimatorView: View {
                 sections = [FenceSection(label: "Section 1", footage: 0, hasGate: false, gateType: "Walk")]
                 laborRateText = String(format: "%.2f", fenceType.laborRatePerFoot)
                 removalText = ""
+                corners = 0
                 walkGates = 0
                 doubleGates = 0
                 selectedCustomerID = nil
@@ -304,6 +307,8 @@ struct CustomFenceEstimatorView: View {
         let input = CustomFenceCalculator.Inputs(
             totalFootage: totalFootage,
             fenceType: modifiedType,
+            corners: corners,
+            numberOfRuns: sections.count,
             walkGates: totalWalk,
             doubleGates: totalDD,
             removalFootage: Double(removalText) ?? 0

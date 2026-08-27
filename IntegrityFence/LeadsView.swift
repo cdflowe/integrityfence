@@ -17,6 +17,14 @@ struct ScheduleView: View {
     @State private var prefilledEntryType: EntryType = .lead
     @State private var showExportSheet = false
     @State private var exportURL: IdentifiableURL?
+    @State private var timeRange: TimeRange = .today
+
+    enum TimeRange: String, CaseIterable {
+        case today = "Today"
+        case week = "Week"
+        case month = "Month"
+        case all = "All"
+    }
 
     enum ScheduleFilter: String, CaseIterable {
         case all = "All"
@@ -34,6 +42,19 @@ struct ScheduleView: View {
 
     private var filteredForDate: [Lead] {
         leadStore.leadsForDate(selectedDate, type: filterTab.entryType)
+    }
+
+    private var filteredForRange: [Lead] {
+        switch timeRange {
+        case .today:
+            return leadStore.leadsForDate(selectedDate, type: filterTab.entryType)
+        case .week:
+            return leadStore.leadsForWeek(selectedDate, type: filterTab.entryType)
+        case .month:
+            return leadStore.leadsForMonth(selectedDate, type: filterTab.entryType)
+        case .all:
+            return leadStore.allLeads(type: filterTab.entryType)
+        }
     }
 
     var body: some View {
@@ -83,8 +104,11 @@ struct ScheduleView: View {
                     calendarEventsSection
                 }
 
-                // Entries for selected date (filtered by All/Lead/Crew)
-                dayEntriesSection
+                // Time range picker
+                timeRangePicker
+
+                // Entries for selected range (filtered by All/Lead/Crew)
+                rangeEntriesSection
             }
             .padding(.bottom, 32)
         }
@@ -355,28 +379,64 @@ struct ScheduleView: View {
         }
     }
 
-    // MARK: - Day Entries Section (filtered by All/Lead/Crew)
+    // MARK: - Time Range Picker
 
-    private var dayEntriesSection: some View {
+    private var timeRangePicker: some View {
+        Picker("Time Range", selection: $timeRange) {
+            ForEach(TimeRange.allCases, id: \.self) { range in
+                Text(range.rawValue).tag(range)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal)
+    }
+
+    // MARK: - Range Entries Section
+
+    private var rangeHeaderText: String {
+        switch timeRange {
+        case .today:
+            return selectedDate.formatted(date: .abbreviated, time: .omitted)
+        case .week:
+            return "This Week"
+        case .month:
+            let fmt = DateFormatter()
+            fmt.dateFormat = "MMMM yyyy"
+            return fmt.string(from: selectedDate)
+        case .all:
+            return "All Scheduled"
+        }
+    }
+
+    private var emptyMessage: String {
+        switch timeRange {
+        case .today: return "Nothing scheduled for this date"
+        case .week: return "Nothing scheduled this week"
+        case .month: return "Nothing scheduled this month"
+        case .all: return "No scheduled leads or jobs"
+        }
+    }
+
+    private var rangeEntriesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(selectedDate.formatted(date: .abbreviated, time: .omitted))
+                Text(rangeHeaderText)
                     .font(.headline)
                 Spacer()
-                if !filteredForDate.isEmpty {
-                    Text("\(filteredForDate.count) entr\(filteredForDate.count == 1 ? "y" : "ies")")
+                if !filteredForRange.isEmpty {
+                    Text("\(filteredForRange.count) entr\(filteredForRange.count == 1 ? "y" : "ies")")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal)
 
-            if filteredForDate.isEmpty {
+            if filteredForRange.isEmpty {
                 VStack(spacing: 16) {
                     Image(systemName: "calendar")
                         .font(.system(size: 48))
                         .foregroundStyle(.tertiary)
-                    Text("Nothing scheduled for this date")
+                    Text(emptyMessage)
                         .foregroundStyle(.secondary)
                     Text("Tap Schedule Entry above to add one")
                         .font(.caption)
@@ -387,9 +447,11 @@ struct ScheduleView: View {
                 .padding(.vertical, 40)
             } else {
                 LazyVStack(spacing: 12) {
-                    ForEach(filteredForDate) { lead in
+                    ForEach(filteredForRange) { lead in
                         ScheduleCard(lead: lead, isNew: lead.status == .new) {
                             editingLead = lead
+                        } onDelete: {
+                            leadStore.delete(lead)
                         }
                     }
                 }
@@ -544,8 +606,63 @@ struct ScheduleCard: View {
     let lead: Lead
     var isNew: Bool = false
     let onTap: () -> Void
+    var onDelete: (() -> Void)?
+    @State private var offset: CGFloat = 0
+    @State private var showDeleteConfirm = false
 
     var body: some View {
+        ZStack(alignment: .trailing) {
+            // Delete button behind the card
+            if offset < -20 {
+                Button {
+                    showDeleteConfirm = true
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: "trash.fill")
+                            .font(.title3)
+                        Text("Delete")
+                            .font(.caption2)
+                            .fontWeight(.semibold)
+                    }
+                    .foregroundStyle(.white)
+                    .frame(width: 80)
+                    .frame(maxHeight: .infinity)
+                    .background(.red)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+            }
+
+            cardContent
+                .offset(x: offset)
+                .gesture(
+                    DragGesture()
+                        .onChanged { value in
+                            if value.translation.width < 0 {
+                                offset = max(value.translation.width, -90)
+                            } else if offset < 0 {
+                                offset = min(0, offset + value.translation.width)
+                            }
+                        }
+                        .onEnded { value in
+                            withAnimation(.spring(response: 0.3)) {
+                                offset = value.translation.width < -45 ? -85 : 0
+                            }
+                        }
+                )
+        }
+        .alert("Delete Entry?", isPresented: $showDeleteConfirm) {
+            Button("Delete", role: .destructive) {
+                withAnimation { onDelete?() }
+            }
+            Button("Cancel", role: .cancel) {
+                withAnimation(.spring(response: 0.3)) { offset = 0 }
+            }
+        } message: {
+            Text("\(lead.name) will be permanently removed.")
+        }
+    }
+
+    private var cardContent: some View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -691,7 +808,6 @@ struct ScheduleCard: View {
 
     private var sourceIcon: String {
         switch lead.source {
-        case .metaMessenger: return "message.fill"
         case .phone: return "phone.fill"
         case .referral: return "person.2.fill"
         case .walkIn: return "figure.walk"
