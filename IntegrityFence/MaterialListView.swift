@@ -16,8 +16,7 @@ struct MaterialListView: View {
     }
 
     @State private var checkedItems: Set<String> = []
-    @State private var showShareSheet = false
-    @State private var shareURL: URL?
+    @State private var shareItem: IdentifiableURL?
     @State private var expandedCategories: Set<String> = []
 
     var body: some View {
@@ -126,8 +125,9 @@ struct MaterialListView: View {
 
             Section {
                 Button {
-                    shareURL = generatePickupListFile()
-                    if shareURL != nil { showShareSheet = true }
+                    if let url = generatePickupListFile() {
+                        shareItem = IdentifiableURL(url: url)
+                    }
                 } label: {
                     HStack {
                         Spacer()
@@ -150,10 +150,8 @@ struct MaterialListView: View {
                 expandedCategories = Set(groupedItems.map(\.category))
             }
         }
-        .sheet(isPresented: $showShareSheet) {
-            if let shareURL {
-                ShareSheet(items: [shareURL])
-            }
+        .sheet(item: $shareItem) { item in
+            ShareSheet(items: [item.url])
         }
     }
 

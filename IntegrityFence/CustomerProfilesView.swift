@@ -928,7 +928,7 @@ struct AddCustomerView: View {
     @State private var notes = ""
     @State private var source = "Manual"
 
-    private let sources = ["Manual", "Phone Call", "Referral", "Walk-In", "Website", "Meta Messenger"]
+    private let sources = ["Manual", "Phone Call", "Referral", "Walk-In", "Website"]
 
     var body: some View {
         Form {

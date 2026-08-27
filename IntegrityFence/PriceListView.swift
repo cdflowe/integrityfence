@@ -6,6 +6,9 @@ struct PriceListView: View {
     @State private var docStore = UploadedDocStore.shared
     @State private var customTypeStore = CustomFenceTypeStore.shared
     @State private var selectedTab = "chainlink"
+    @State private var showFilePicker = false
+    @State private var importResult: ImportResult?
+    @State private var showImportPreview = false
     private let auth = AuthManager.shared
 
     /// Only show categories that have types loaded from the price document
@@ -36,7 +39,6 @@ struct PriceListView: View {
     var body: some View {
         VStack(spacing: 0) {
             if !hasDoc {
-                // No price sheet uploaded — show empty state
                 Spacer()
                 VStack(spacing: 16) {
                     Image(systemName: "doc.text")
@@ -46,11 +48,25 @@ struct PriceListView: View {
                         .font(.title3)
                         .fontWeight(.bold)
                         .foregroundStyle(.secondary)
-                    Text("Upload a price sheet in Settings → Pricing Template to see parts and prices here.")
+                    Text("Upload your price sheet to see parts and prices here.")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 40)
+                    Button {
+                        showFilePicker = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "square.and.arrow.up.fill")
+                            Text("Upload Price Sheet")
+                                .fontWeight(.semibold)
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 12)
+                        .background(Theme.orange)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
                 }
                 Spacer()
             } else {
@@ -81,6 +97,31 @@ struct PriceListView: View {
         .navigationTitle(auth.canViewCosts ? "Prices" : "Parts List")
         .navigationBarTitleDisplayMode(.inline)
         .hamburgerMenu()
+        .fileImporter(
+            isPresented: $showFilePicker,
+            allowedContentTypes: [
+                UTType(filenameExtension: "xlsx") ?? .data,
+                UTType(filenameExtension: "xls") ?? .data,
+                .commaSeparatedText,
+                .pdf
+            ]
+        ) { result in
+            if case .success(let url) = result {
+                let parsed = PriceImporter.parse(url: url)
+                if !parsed.prices.isEmpty {
+                    importResult = parsed
+                    showImportPreview = true
+                }
+                _ = StorageManager.shared.savePriceList(from: url)
+            }
+        }
+        .sheet(isPresented: $showImportPreview) {
+            if let importResult {
+                ImportPreviewSheet(result: importResult, priceStore: priceStore) {
+                    showImportPreview = false
+                }
+            }
+        }
         .onAppear {
             // Default to first available tab
             if let first = allCategories.first {

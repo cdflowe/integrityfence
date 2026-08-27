@@ -19,19 +19,14 @@ struct SettingsView: View {
     @State private var showManagePrices = false
     @State private var trainingFileURL: IdentifiableURL?
     @State private var calendarSync = CalendarSyncManager.shared
-    @State private var metaSettings = MetaMessengerSettings.shared
     @State private var msgSettings = MessagingSettings.shared
     @State private var auth = AuthManager.shared
     @State private var showCalendarPicker = false
-    @State private var showMetaSetup = false
     @State private var exportDataURL: IdentifiableURL?
     @State private var showDataImportPicker = false
     @State private var dataImportResult: DataExportManager.ImportResult?
     @State private var showDataImportResult = false
     @State private var showDataImportError = false
-    @State private var metaPageIDInput = ""
-    @State private var metaTokenInput = ""
-    @State private var metaPageNameInput = ""
     @State private var leadPINText: String
     @State private var crewPINText: String
     @State private var taxText: String
@@ -645,92 +640,6 @@ struct SettingsView: View {
                 Text("A badge will appear on leads that haven't received an estimate within this time. Overdue leads are highlighted in red on the New Leads page and show a badge on the Home tab.")
             }
 
-            // MARK: - Meta Messenger
-            Section {
-                if metaSettings.isConnected {
-                    HStack(spacing: 12) {
-                        Image(systemName: "message.fill")
-                            .foregroundStyle(Color(red: 0.0, green: 0.47, blue: 1.0))
-                            .font(.title3)
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 4) {
-                                Text("Meta Messenger")
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(.green)
-                            }
-                            if !metaSettings.pageName.isEmpty {
-                                Text(metaSettings.pageName)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Spacer()
-                    }
-
-                    Toggle("Auto-Import Leads", isOn: Binding(
-                        get: { metaSettings.autoImport },
-                        set: { metaSettings.autoImport = $0 }
-                    ))
-                    .font(.subheadline)
-                    .tint(Theme.orange)
-
-                    if let lastSync = metaSettings.lastSyncDate {
-                        HStack {
-                            Text("Last Synced")
-                                .font(.subheadline)
-                            Spacer()
-                            Text(lastSync.formatted(date: .abbreviated, time: .shortened))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    Button(role: .destructive) {
-                        metaSettings.disconnect()
-                    } label: {
-                        HStack {
-                            Spacer()
-                            Text("Disconnect")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                            Spacer()
-                        }
-                    }
-                } else {
-                    Button {
-                        metaPageIDInput = metaSettings.pageID
-                        metaTokenInput = metaSettings.accessToken
-                        metaPageNameInput = metaSettings.pageName
-                        showMetaSetup = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "message.badge.waveform.fill")
-                                .foregroundStyle(Color(red: 0.0, green: 0.47, blue: 1.0))
-                                .font(.title3)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Connect Meta Messenger")
-                                    .font(.subheadline)
-                                    .fontWeight(.medium)
-                                    .foregroundStyle(.primary)
-                                Text("Import leads from Facebook Messenger")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "arrow.right.circle.fill")
-                                .foregroundStyle(Color(red: 0.0, green: 0.47, blue: 1.0))
-                        }
-                    }
-                }
-            } header: {
-                Label("Meta Messenger", systemImage: "message.fill")
-            } footer: {
-                Text("Connect your Facebook Business Page to automatically import leads from Messenger conversations into the Leads tab.")
-            }
-
             // MARK: - Training File
             Section {
                 Button {
@@ -1049,9 +958,6 @@ struct SettingsView: View {
         .sheet(isPresented: $showCalendarPicker) {
             CalendarPickerSheet()
         }
-        .sheet(isPresented: $showMetaSetup) {
-            MetaSetupSheet(metaSettings: metaSettings)
-        }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: showManagePrices) { _, showing in
@@ -1221,107 +1127,6 @@ struct CalendarPickerSheet: View {
 }
 
 // MARK: - Meta Setup Sheet
-
-struct MetaSetupSheet: View {
-    @Bindable var metaSettings: MetaMessengerSettings
-    @Environment(\.dismiss) private var dismiss
-    @State private var pageName = ""
-    @State private var pageID = ""
-    @State private var accessToken = ""
-    @State private var step = 1
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    HStack {
-                        Image(systemName: "message.fill")
-                            .font(.system(size: 36))
-                            .foregroundStyle(Color(red: 0.0, green: 0.47, blue: 1.0))
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Connect Meta Messenger")
-                                .font(.headline)
-                            Text("Import leads from your Facebook Business Page")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 8)
-                }
-
-                Section("Step 1: Business Page Info") {
-                    TextField("Business Page Name", text: $pageName)
-                    TextField("Page ID", text: $pageID)
-                        .keyboardType(.numberPad)
-                }
-
-                Section("Step 2: Access Token") {
-                    TextField("Page Access Token", text: $accessToken)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("How to get your token:")
-                            .font(.caption)
-                            .fontWeight(.semibold)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            stepText("1. Go to developers.facebook.com")
-                            stepText("2. Create or select your app")
-                            stepText("3. Add Messenger product")
-                            stepText("4. Generate a Page Access Token")
-                            stepText("5. Copy and paste the token above")
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                Section {
-                    Button {
-                        metaSettings.pageName = pageName
-                        metaSettings.pageID = pageID
-                        metaSettings.accessToken = accessToken
-                        metaSettings.isConnected = true
-                        dismiss()
-                    } label: {
-                        HStack {
-                            Spacer()
-                            Image(systemName: "link")
-                                .foregroundStyle(.white)
-                            Text("Connect")
-                                .fontWeight(.semibold)
-                                .foregroundStyle(.white)
-                            Spacer()
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    .listRowBackground(canConnect ? Color(red: 0.0, green: 0.47, blue: 1.0) : Color.gray)
-                    .disabled(!canConnect)
-                }
-            }
-            .navigationTitle("Meta Setup")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-        }
-    }
-
-    private var canConnect: Bool {
-        !pageName.trimmingCharacters(in: .whitespaces).isEmpty &&
-        !pageID.trimmingCharacters(in: .whitespaces).isEmpty &&
-        !accessToken.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    @ViewBuilder
-    private func stepText(_ text: String) -> some View {
-        Text(text)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-    }
-}
 
 #Preview {
     NavigationStack {

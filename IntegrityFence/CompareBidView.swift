@@ -236,6 +236,8 @@ struct CompareBidView: View {
     @State private var rawOCRText = ""
     @State private var showResults = false
     @State private var showRawText = false
+    @State private var marginPercent: Double = AppSettings.shared.defaultMarginPercent
+    @State private var marginText: String = String(format: "%.0f", AppSettings.shared.defaultMarginPercent)
 
     private let settings = AppSettings.shared
     private let priceStore = PriceStore.shared
@@ -360,7 +362,7 @@ struct CompareBidView: View {
                     let _ = extractedItems.reduce(0.0) { $0 + ($0 >= 0 ? $1.yourUnitPrice * $1.quantity : 0) }
                     let actualYourMaterial = extractedItems.reduce(0.0) { $0 + $1.yourUnitPrice * $1.quantity }
                     let taxAmount = actualYourMaterial * (settings.taxRate / 100.0)
-                    let marginAmount = actualYourMaterial * (settings.defaultMarginPercent / 100.0)
+                    let marginAmount = actualYourMaterial * (marginPercent / 100.0)
                     let _ = extractedItems.reduce(0.0) { total, item in
                         let lower = item.name.lowercased()
                         if lower.contains("gate") { return total }
@@ -387,11 +389,27 @@ struct CompareBidView: View {
                     }
 
                     HStack {
-                        Text("Margin (\(settings.defaultMarginPercent, specifier: "%.0f")%)")
+                        Text("Margin")
                             .font(.subheadline)
                         Spacer()
+                        HStack(spacing: 2) {
+                            TextField("30", text: $marginText)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 50)
+                                .font(.subheadline)
+                                .onChange(of: marginText) { _, newVal in
+                                    if let val = Double(newVal) {
+                                        marginPercent = val
+                                    }
+                                }
+                            Text("%")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                         Text("$\(marginAmount, specifier: "%.2f")")
                             .font(.subheadline)
+                            .frame(width: 80, alignment: .trailing)
                     }
 
                     let yourTotal = actualYourMaterial + taxAmount + marginAmount
@@ -822,6 +840,18 @@ struct BidComparisonResultView: View {
 
     @State private var showShareSheet = false
     @State private var pdfURL: URL?
+    @State private var marginPercent: Double
+    @State private var marginText: String
+
+    init(competitorImage: UIImage, competitorName: String, extractedItems: [ExtractedBidItem], settings: AppSettings) {
+        self.competitorImage = competitorImage
+        self.competitorName = competitorName
+        self.extractedItems = extractedItems
+        self.settings = settings
+        let margin = settings.defaultMarginPercent
+        _marginPercent = State(initialValue: margin)
+        _marginText = State(initialValue: String(format: "%.0f", margin))
+    }
 
     private var theirTotal: Double {
         extractedItems.reduce(0) { $0 + $1.extendedPrice }
@@ -836,7 +866,7 @@ struct BidComparisonResultView: View {
     }
 
     private var yourMargin: Double {
-        yourMaterialSubtotal * (settings.defaultMarginPercent / 100.0)
+        yourMaterialSubtotal * (marginPercent / 100.0)
     }
 
     private var yourTotal: Double {
@@ -986,9 +1016,23 @@ struct BidComparisonResultView: View {
                     .padding(.vertical, 4)
 
                     HStack {
-                        Text("Margin (\(settings.defaultMarginPercent, specifier: "%.0f")%)")
+                        Text("Margin")
                             .font(.caption)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 2) {
+                            TextField("30", text: $marginText)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 40)
+                                .font(.caption)
+                                .onChange(of: marginText) { _, newVal in
+                                    if let val = Double(newVal) {
+                                        marginPercent = val
+                                    }
+                                }
+                            Text("%")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                         Spacer()
                         Text("$\(yourMargin, specifier: "%.2f")")
                             .font(.caption)
@@ -1021,7 +1065,8 @@ struct BidComparisonResultView: View {
                     pdfURL = BidComparisonPDFRenderer.renderToFile(
                         competitorName: competitorName,
                         items: extractedItems,
-                        settings: settings
+                        settings: settings,
+                        marginOverride: marginPercent
                     )
                     if pdfURL != nil { showShareSheet = true }
                 } label: {
@@ -1084,9 +1129,10 @@ enum BidComparisonPDFRenderer {
     static func renderToFile(
         competitorName: String,
         items: [ExtractedBidItem],
-        settings: AppSettings
+        settings: AppSettings,
+        marginOverride: Double? = nil
     ) -> URL? {
-        let data = render(competitorName: competitorName, items: items, settings: settings)
+        let data = render(competitorName: competitorName, items: items, settings: settings, marginOverride: marginOverride)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("Integrity_Bid_Comparison.pdf")
         do {
@@ -1098,7 +1144,8 @@ enum BidComparisonPDFRenderer {
     static func render(
         competitorName: String,
         items: [ExtractedBidItem],
-        settings: AppSettings
+        settings: AppSettings,
+        marginOverride: Double? = nil
     ) -> Data {
         let pageW: CGFloat = 612
         let pageH: CGFloat = 792
@@ -1115,7 +1162,8 @@ enum BidComparisonPDFRenderer {
         let theirTotal = items.reduce(0.0) { $0 + $1.extendedPrice }
         let yourMaterial = items.reduce(0.0) { $0 + $1.yourUnitPrice * $1.quantity }
         let yourTax = yourMaterial * (settings.taxRate / 100.0)
-        let yourMargin = yourMaterial * (settings.defaultMarginPercent / 100.0)
+        let marginPct = marginOverride ?? settings.defaultMarginPercent
+        let yourMargin = yourMaterial * (marginPct / 100.0)
         let yourTotal = yourMaterial + yourTax + yourMargin
 
         return renderer.pdfData { ctx in
@@ -1235,7 +1283,7 @@ enum BidComparisonPDFRenderer {
                 ("Their Material Total:", String(format: "$%.2f", theirTotal)),
                 ("Your Material Subtotal:", String(format: "$%.2f", yourMaterial)),
                 ("Sales Tax (\(String(format: "%.2f", settings.taxRate))%):", String(format: "$%.2f", yourTax)),
-                ("Margin (\(String(format: "%.0f", settings.defaultMarginPercent))%):", String(format: "$%.2f", yourMargin)),
+                ("Margin (\(String(format: "%.0f", marginPct))%):", String(format: "$%.2f", yourMargin)),
             ]
 
             for (label, value) in summaryItems {

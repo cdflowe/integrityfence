@@ -6,6 +6,7 @@ enum WoodFenceCalculator {
         var totalFootage: Double = 0
         var style: WoodFenceStyle = .cedarPrivacy6
         var corners: Int = 0
+        var numberOfRuns: Int = 1
         var singleGates: Int = 0
         var doubleGates: Int = 0
         var singleGateSwing: GateSwing = .swingOut
@@ -57,8 +58,10 @@ enum WoodFenceCalculator {
         let fenceFootage = max(0, totalFootage - gateFootage)
 
         // Posts & sections based on FENCE footage (excluding gate openings)
+        // Each separate run needs its own start + end post (+numberOfRuns instead of +1).
+        // Corners where two runs share a post reduce the count by 1 each.
         let sections = Int(ceil(fenceFootage / style.sectionWidth))
-        let linePosts = sections + 1
+        let linePosts = sections + max(1, input.numberOfRuns) - input.corners
 
         let postPrice: Double
         let postName: String

@@ -31,6 +31,8 @@ struct EstimateResultView: View {
     @State private var showCostComparison = false
     @State private var customerTotalText = ""
     @State private var hasCustomTotal = false
+    @State private var isUpdatingTotal = false
+    @State private var includeDisposal = true
 
     private var existingBidID: UUID?
 
@@ -125,6 +127,13 @@ struct EstimateResultView: View {
         allEstimates.map(\.category).filter { !$0.isEmpty }.joined(separator: " + ")
     }
 
+    private var jobSubtotal: Double {
+        if includeDisposal {
+            return estimate.grandTotal
+        }
+        return estimate.materialTotal + estimate.laborTotal + estimate.removalTotal
+    }
+
     private var marginAmount: Double {
         (estimate.materialTotal + estimate.laborTotal + estimate.removalTotal) * (marginPercent / 100.0)
     }
@@ -133,7 +142,7 @@ struct EstimateResultView: View {
         if hasCustomTotal, let val = Double(customerTotalText), val > 0 {
             return val
         }
-        return estimate.grandTotal + marginAmount
+        return jobSubtotal + marginAmount
     }
 
     /// Labor IS profit — profit margin = labor / customerTotal
@@ -377,13 +386,28 @@ struct EstimateResultView: View {
                     SummaryRow(label: "  Crew Payout", value: estimate.removalCrewPay, isDetail: true)
                     SummaryRow(label: "  Company Margin", value: estimate.removalMargin, isDetail: true)
                     if estimate.disposalCost > 0 {
-                        SummaryRow(label: "Disposal (\(estimate.disposalLoads) load\(estimate.disposalLoads == 1 ? "" : "s"))", value: estimate.disposalCost)
+                        HStack {
+                            Toggle(isOn: $includeDisposal) {
+                                HStack {
+                                    Text("Disposal (\(estimate.disposalLoads) load\(estimate.disposalLoads == 1 ? "" : "s"))")
+                                        .font(.subheadline)
+                                    Spacer()
+                                    if includeDisposal {
+                                        Text("$\(estimate.disposalCost, specifier: "%.2f")")
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                            .toggleStyle(.switch)
+                            .tint(Theme.orange)
+                        }
                     }
                 }
 
                 Divider()
 
-                SummaryRow(label: "Job Subtotal", value: estimate.grandTotal, bold: true)
+                SummaryRow(label: "Job Subtotal", value: jobSubtotal, bold: true)
             }
 
             Section("Company Margin") {
@@ -436,7 +460,9 @@ struct EstimateResultView: View {
                                 .multilineTextAlignment(.trailing)
                                 .frame(width: 120)
                                 .onChange(of: customerTotalText) { _, _ in
-                                    hasCustomTotal = true
+                                    if !isUpdatingTotal {
+                                        hasCustomTotal = true
+                                    }
                                 }
                         }
                     }
@@ -647,13 +673,20 @@ struct EstimateResultView: View {
         .keyboardDismissButton()
         .onAppear {
             if customerTotalText.isEmpty {
-                customerTotalText = String(format: "%.2f", estimate.grandTotal + marginAmount)
+                customerTotalText = String(format: "%.2f", jobSubtotal + marginAmount)
             }
         }
         .onChange(of: marginPercent) { _, _ in
-            if !hasCustomTotal {
-                customerTotalText = String(format: "%.2f", estimate.grandTotal + marginAmount)
-            }
+            isUpdatingTotal = true
+            customerTotalText = String(format: "%.2f", jobSubtotal + marginAmount)
+            hasCustomTotal = false
+            isUpdatingTotal = false
+        }
+        .onChange(of: includeDisposal) { _, _ in
+            isUpdatingTotal = true
+            customerTotalText = String(format: "%.2f", jobSubtotal + marginAmount)
+            hasCustomTotal = false
+            isUpdatingTotal = false
         }
         .sheet(isPresented: $showSaveSheet) {
             SaveBidSheet(
@@ -679,7 +712,8 @@ struct EstimateResultView: View {
                     grandTotal: customerTotal,
                     itemsSummary: bid.itemsSummary,
                     status: saveBidStatus,
-                    diagramFileName: bid.diagramFileName
+                    diagramFileName: bid.diagramFileName,
+                    savedSections: bid.savedSections
                 )
                 BidsStore.shared.save(bid)
 
@@ -1415,41 +1449,47 @@ struct SaveBidSheet: View {
 
 struct SectionComparisonRow: View {
     let section: FenceSection
+    var onSelectFenceType: ((String, EstimateSummary) -> Void)?
     @State private var expanded = false
+    @State private var showConfirm = false
+    @State private var pendingSelection: (name: String, estimate: EstimateSummary)?
 
-    private var comparisons: [(name: String, total: Double)] {
+    struct ComparisonResult {
+        let name: String
+        let total: Double
+        let estimate: EstimateSummary
+    }
+
+    private var comparisons: [ComparisonResult] {
         let footage = section.footage
         guard footage > 0 else { return [] }
         let height = section.heightFeet
-        var results: [(name: String, total: Double)] = []
+        var results: [ComparisonResult] = []
 
-        // Wood styles matching height
         for style in WoodFenceStyle.allCases {
             let styleHeight = style.is8Foot ? 8 : 6
             guard styleHeight == height else { continue }
             guard style.rawValue != section.fenceType else { continue }
             let input = WoodFenceCalculator.Inputs(totalFootage: footage, style: style)
             let est = WoodFenceCalculator.calculate(input)
-            results.append((style.rawValue, est.grandTotal))
+            results.append(ComparisonResult(name: style.rawValue, total: est.grandTotal, estimate: est))
         }
 
-        // Chain link matching height
         if let fenceHeight = FenceHeight(rawValue: height) {
             for color in ChainLinkColor.allCases {
                 let name = "\(fenceHeight.label) \(color.rawValue) Chain Link"
                 guard name != section.fenceType else { continue }
                 let input = ChainLinkCalculator.Inputs(totalFootage: footage, height: fenceHeight, color: color, endPosts: 2)
                 let est = ChainLinkCalculator.calculate(input)
-                results.append((name, est.grandTotal))
+                results.append(ComparisonResult(name: name, total: est.grandTotal, estimate: est))
             }
         }
 
-        // Custom types matching height
         for ft in CustomFenceTypeStore.shared.types where ft.heightFeet == height {
             guard ft.displayName != section.fenceType else { continue }
             let input = CustomFenceCalculator.Inputs(totalFootage: footage, fenceType: ft)
             let est = CustomFenceCalculator.calculate(input)
-            results.append((ft.displayName, est.grandTotal))
+            results.append(ComparisonResult(name: ft.displayName, total: est.grandTotal, estimate: est))
         }
 
         return results.sorted { $0.total < $1.total }
@@ -1476,7 +1516,7 @@ struct SectionComparisonRow: View {
                 Text(section.fenceType.isEmpty ? "Unknown" : section.fenceType)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text("•")
+                Text("\u{2022}")
                     .font(.caption2)
                     .foregroundStyle(.quaternary)
                 Text("\(section.heightFeet)' height")
@@ -1511,7 +1551,7 @@ struct SectionComparisonRow: View {
                         .foregroundStyle(.tertiary)
                         .padding(.leading, 8)
                 } else {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 6) {
                         ForEach(items, id: \.name) { item in
                             HStack {
                                 Text(item.name)
@@ -1521,6 +1561,21 @@ struct SectionComparisonRow: View {
                                 Text("$\(item.total, specifier: "%.0f")")
                                     .font(.caption)
                                     .fontWeight(.medium)
+                                if onSelectFenceType != nil {
+                                    Button {
+                                        pendingSelection = (item.name, item.estimate)
+                                        showConfirm = true
+                                    } label: {
+                                        Text("Select")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 3)
+                                            .background(Theme.orange)
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                         }
                     }
@@ -1530,6 +1585,19 @@ struct SectionComparisonRow: View {
             }
         }
         .padding(.vertical, 2)
+        .alert("Switch Fence Type?", isPresented: $showConfirm) {
+            Button("Switch", role: .destructive) {
+                if let sel = pendingSelection {
+                    onSelectFenceType?(sel.name, sel.estimate)
+                    withAnimation { expanded = false }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if let sel = pendingSelection {
+                Text("This will change the bid to \(sel.name) and update all materials, labor, and totals.")
+            }
+        }
     }
 }
 

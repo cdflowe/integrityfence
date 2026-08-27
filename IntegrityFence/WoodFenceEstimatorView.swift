@@ -384,6 +384,7 @@ struct WoodFenceEstimatorView: View {
 
     private func buildResult() {
         input.totalFootage = totalFootage
+        input.numberOfRuns = sections.count
         input.laborRateOverride = Double(laborRateText)
         input.removalFootage = Double(removalText) ?? 0
         var summary = WoodFenceCalculator.calculate(input)

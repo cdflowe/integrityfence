@@ -54,17 +54,17 @@ struct SavedBid: Codable, Identifiable, Hashable {
 
     let id: UUID
     let date: Date
-    let category: String
-    let fenceDescription: String
+    var category: String
+    var fenceDescription: String
     let customerName: String
     let customerPhone: String
     let customerAddress: String
-    let footage: Double
-    let materialTotal: Double
+    var footage: Double
+    var materialTotal: Double
     var laborTotal: Double
-    let removalTotal: Double
+    var removalTotal: Double
     var grandTotal: Double
-    let itemsSummary: [SavedLineItem]
+    var itemsSummary: [SavedLineItem]
     var miscCost: Double
     var status: BidStatus
     var diagramFileName: String?
@@ -203,7 +203,7 @@ struct SavedBid: Codable, Identifiable, Hashable {
         self.customerName = customerName
         self.customerPhone = customerPhone
         self.customerAddress = customerAddress
-        self.footage = 0
+        self.footage = estimate.sections.reduce(0) { $0 + $1.footage }
         self.materialTotal = estimate.materialTotal
         self.laborTotal = estimate.laborTotal
         self.removalTotal = estimate.removalTotal
@@ -554,6 +554,12 @@ class BidsStore {
     func save(_ bid: SavedBid) {
         bids.insert(bid, at: 0)
         persist()
+        if let profile = CustomerStore.shared.ensureProfile(
+            name: bid.customerName, phone: bid.customerPhone,
+            address: bid.customerAddress, source: "Estimate"
+        ) {
+            CustomerStore.shared.linkBid(bid.id, to: profile.id)
+        }
     }
 
     func delete(_ bid: SavedBid) {
@@ -1197,10 +1203,20 @@ struct BidRow: View {
                         .clipShape(Capsule())
                     }
                 }
-                Text(bid.category.isEmpty ? bid.fenceDescription : bid.category)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(bid.category.isEmpty ? bid.fenceDescription : bid.category)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    if bid.footage > 0 {
+                        Text("•")
+                            .font(.caption2)
+                            .foregroundStyle(.quaternary)
+                        Text("\(Int(bid.footage)) ft")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Text(bid.date.formatted(date: .abbreviated, time: .omitted))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
@@ -1232,6 +1248,17 @@ struct BidDetailView: View {
 
     private var bid: SavedBid {
         bidsStore.bids.first(where: { $0.id == bidID }) ?? fallbackBid
+    }
+
+    private var linkedCustomerProfile: CustomerProfile? {
+        let store = CustomerStore.shared
+        if let match = store.customers.first(where: { $0.linkedBidIDs.contains(bidID) }) {
+            return match
+        }
+        guard !bid.customerName.isEmpty else { return nil }
+        return store.customers.first(where: {
+            $0.name.localizedCaseInsensitiveCompare(bid.customerName) == .orderedSame
+        })
     }
     @State private var showAddReceipt = false
     @State private var showCamera = false
@@ -1297,6 +1324,41 @@ struct BidDetailView: View {
         return [section]
     }
 
+    private func switchFenceType(section: FenceSection, to newFenceType: String, estimate: EstimateSummary) {
+        var updated = bid
+        updated.fenceDescription = newFenceType
+        updated.category = categorize(newFenceType)
+        updated.materialTotal = estimate.materialTotal
+        updated.laborTotal = estimate.laborTotal
+        updated.grandTotal = estimate.grandTotal + updated.miscCost + updated.removalTotal
+        updated.itemsSummary = estimate.items.map {
+            SavedLineItem(name: $0.name, quantity: $0.quantity, unitPrice: $0.unitPrice,
+                          extendedPrice: $0.extendedPrice, category: $0.category, unit: $0.unit)
+        }
+        if let idx = updated.savedSections.firstIndex(where: {
+            $0.label == section.label && $0.footage == section.footage
+        }) {
+            updated.savedSections[idx] = SavedFenceSection(from: {
+                var s = section
+                s.fenceType = newFenceType
+                return s
+            }())
+        }
+        laborText = String(format: "%.2f", updated.laborTotal)
+        grandTotalText = String(format: "%.2f", updated.grandTotal)
+        bidsStore.updateBid(updated)
+    }
+
+    private func categorize(_ fenceType: String) -> String {
+        let lower = fenceType.lowercased()
+        if lower.contains("chain") { return "Chain Link" }
+        if lower.contains("vinyl") || lower.contains("pvc") { return "Vinyl" }
+        if lower.contains("aluminum") || lower.contains("iron") { return "Metal" }
+        if lower.contains("wire") { return "Wire" }
+        if lower.contains("composite") { return "Composite" }
+        return "Wood"
+    }
+
     @State private var showAssignMileageSheet = false
 
     @State private var auth = AuthManager.shared
@@ -1348,7 +1410,27 @@ struct BidDetailView: View {
             // Customer section
             Section("Customer") {
                 if !bid.customerName.isEmpty {
-                    LabeledRow(label: "Customer", value: bid.customerName)
+                    if let profile = linkedCustomerProfile {
+                        NavigationLink {
+                            CustomerDetailView(customer: profile)
+                        } label: {
+                            HStack {
+                                Text("Customer")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                HStack(spacing: 6) {
+                                    Text(bid.customerName)
+                                        .font(.subheadline)
+                                    Image(systemName: "person.crop.circle.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.green)
+                                }
+                            }
+                        }
+                    } else {
+                        LabeledRow(label: "Customer", value: bid.customerName)
+                    }
                 }
                 if !bid.customerPhone.isEmpty {
                     PhoneActionButtons(phone: bid.customerPhone, style: .row)
@@ -1372,7 +1454,38 @@ struct BidDetailView: View {
                         }
                     }
                 }
-                LabeledRow(label: "Fence", value: bid.fenceDescription)
+                HStack {
+                    Text("Fence")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Menu {
+                        ForEach(PhotoStore.categories, id: \.self) { cat in
+                            Button {
+                                if let idx = bidsStore.bids.firstIndex(where: { $0.id == bid.id }) {
+                                    bidsStore.bids[idx].category = cat
+                                    bidsStore.bids[idx].fenceDescription = cat
+                                    bidsStore.updateBid(bidsStore.bids[idx])
+                                }
+                            } label: {
+                                if cat == bid.category {
+                                    Label(cat, systemImage: "checkmark")
+                                } else {
+                                    Text(cat)
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(bid.fenceDescription)
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2)
+                        }
+                        .foregroundStyle(Theme.orange)
+                    }
+                }
             }
 
             Section {
@@ -1407,7 +1520,9 @@ struct BidDetailView: View {
             Section("Fence Sections") {
                 let secs = bidSections
                 ForEach(secs) { section in
-                    SectionComparisonRow(section: section)
+                    SectionComparisonRow(section: section) { newFenceType, estimate in
+                        switchFenceType(section: section, to: newFenceType, estimate: estimate)
+                    }
                 }
                 HStack {
                     Text("Total").font(.subheadline).fontWeight(.semibold)
